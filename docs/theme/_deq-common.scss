@@ -67,6 +67,28 @@ h3 {
   color: var(--mf-pink);
 }
 
+// On desktop the badge spans the sidebar, its lettering sized to the sidebar's width
+@media (min-width: 992px) {
+  .sidebar-title {
+    container-type: inline-size;
+  }
+
+  .sidebar-title > a {
+    display: flex;
+    width: 100%;
+    padding: 0.4rem 0.8rem 0.35rem;
+  }
+
+  .sidebar-title > a::before {
+    font-size: 17.5cqi;
+  }
+
+  .sidebar-title > a::after {
+    font-size: 15.5cqi;
+    margin-top: -11cqi;
+  }
+}
+
 // Table of contents rhythm: tight lines within a title, small even gaps between links,
 // a clearly larger gap between sections
 #quarto-sidebar .sidebar-item-text {
