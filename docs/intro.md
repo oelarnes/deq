@@ -1,9 +1,8 @@
 ---
+title: "MagicFlea on Draft"
 aliases:
   - index.html
 ---
-
-# MagicFlea on Draft
 
 Find within my resources on the analysis of limited data! The pillars of this project are the analytics 
 platform [Spells](https://github.com/oelarnes/spells) and my card quality metric 
