@@ -68,7 +68,24 @@ def site_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(site, "available_sets", lambda: ["TRK", "FRA"])
     monkeypatch.setattr(site, "current_set", lambda: "TRK")
     monkeypatch.setattr(site, "card_sheet_sets", lambda: [])
+    monkeypatch.setattr(site, "card_df", fake_card_df)
+    monkeypatch.setattr(site.scryfall, "sync", lambda: 0)
     return tmp_path
+
+
+ORACLE_NAMES = {"Bespoke B?": "Bespoke Bō"}
+
+
+def fake_card_df(code, names, booster_sets=None):
+    return pl.DataFrame(
+        {
+            "name": names,
+            "oracle_name": [ORACLE_NAMES.get(name, name) for name in names],
+            "color": ["U"] * len(names),
+            "rarity": ["common"] * len(names),
+            "image_url": [""] * len(names),
+        }
+    )
 
 
 def failing_for(*codes: str):
@@ -129,19 +146,8 @@ def upcoming(site_env, monkeypatch):
     site.config["NEW"] = launched(-3)
     monkeypatch.setattr(site, "card_sheet_sets", lambda: ["NEW"])
     monkeypatch.setattr(site, "deq", failing_for())
-    monkeypatch.setattr(site, "draftable_names", lambda code: ["Opt", "Shock"])
     monkeypatch.setattr(
-        site,
-        "card_df",
-        lambda code, names: pl.DataFrame(
-            {
-                "name": names,
-                "color": ["U", "R"],
-                "rarity": ["common", "common"],
-                "image_url": ["", ""],
-                "mana_value": [1, 1],
-            }
-        ),
+        site, "draftable_names", lambda code: ["Opt", "Shock", "Bespoke B?"]
     )
     return site_env
 
@@ -157,7 +163,7 @@ def test_an_upcoming_set_gets_a_card_sheet_without_becoming_default(upcoming):
 
     sheet = built_payload(upcoming, "NEW")
     assert sheet["card_sheet"]
-    assert [c["name"] for c in sheet["cards"]] == ["Opt", "Shock"]
+    assert [c["name"] for c in sheet["cards"]] == ["Opt", "Shock", "Bespoke Bō"]
     assert all(c["deq"] is None and c["deq_grade"] == "N/A" for c in sheet["cards"])
 
     html = (upcoming / "docs" / "_build" / "html" / "deq.html").read_text()
@@ -191,3 +197,30 @@ def test_a_card_sheet_alone_is_not_a_site(upcoming, monkeypatch):
     monkeypatch.setattr(site, "deq", failing_for("TRK", "FRA"))
     with pytest.raises(RuntimeError):
         site.main()
+
+
+def test_cards_are_published_under_their_oracle_names(site_env, monkeypatch):
+    data = fake_deq_data("FRA")
+    data.df = data.df.with_columns(
+        pl.when(pl.col("name") == "Card 0")
+        .then(pl.lit("Bespoke B?"))
+        .otherwise(pl.col("name"))
+        .alias("name")
+    )
+
+    names = [c["name"] for c in site.set_payload(data)["cards"]]
+    assert "Bespoke Bō" in names
+    assert "Bespoke B?" not in names
+    assert len(names) == 10
+
+
+def test_a_card_without_an_oracle_name_keeps_its_own_name(site_env, monkeypatch):
+    def unknown(code, names, booster_sets=None):
+        return fake_card_df(code, names).with_columns(
+            pl.lit(None, pl.String).alias("oracle_name")
+        )
+
+    monkeypatch.setattr(site, "card_df", unknown)
+
+    names = [c["name"] for c in site.set_payload(fake_deq_data("FRA"))["cards"]]
+    assert sorted(names) == sorted(f"Card {i}" for i in range(10))
