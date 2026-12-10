@@ -5,7 +5,7 @@
 groups = ["default", "dev"]
 strategy = ["inherit_metadata"]
 lock_version = "4.5.0"
-content_hash = "sha256:4119ccaadca75a47ebd39cc3c6927b9d2919b88e516ad8ef9ea88f436699b5ec"
+content_hash = "sha256:50330f043a80351af342325aab4c7e29f99fe7ed52689a6e7f091fd99b4521bf"
 
 [[metadata.targets]]
 requires_python = ">=3.13"
@@ -2188,7 +2188,7 @@ files = [
 
 [[package]]
 name = "spells-mtg"
-version = "0.20.0"
+version = "0.21.1"
 requires_python = ">=3.13"
 summary = "analaysis of 17Lands.com public datasets"
 groups = ["default"]
@@ -2199,8 +2199,8 @@ dependencies = [
     "typer>=0.27.0",
 ]
 files = [
-    {file = "spells_mtg-0.20.0-py3-none-any.whl", hash = "sha256:7dc99403706d25ec8525c74c8bebd907918ee57a6aa20b69d18a22734b4e9b33"},
-    {file = "spells_mtg-0.20.0.tar.gz", hash = "sha256:89b5386c57fe40200141762c911f42373f54550ff0ae4c4eee4b436713b91579"},
+    {file = "spells_mtg-0.21.1-py3-none-any.whl", hash = "sha256:c2972d9868c56c25867e076c16610757159cb0ff83fa38037b256dea39a49152"},
+    {file = "spells_mtg-0.21.1.tar.gz", hash = "sha256:49a67646911bd55a786761a57d936617a4a519047172d4ca538aa791a03edc56"},
 ]
 
 [[package]]
