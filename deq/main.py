@@ -656,7 +656,7 @@ def _compute_deq(
 
         card_df = card_ratings_view(
             set_code,
-            event_type=event_type,
+            dataset_event_type=event_type,
             player_cohort=player_cohort,
             time_period=time_period,
             cache_usage=cache_usage,
@@ -680,7 +680,7 @@ def _compute_deq(
         if active_colors:
             deck_counts_df = card_ratings_view(
                 set_code,
-                event_type=event_type,
+                dataset_event_type=event_type,
                 player_cohort="all",
                 deck_colors=active_colors,
                 time_period=time_period,
@@ -701,7 +701,7 @@ def _compute_deq(
         # the "other" residual is relative to the same all-player totals
         composition_totals_df = card_ratings_view(
             set_code,
-            event_type=event_type,
+            dataset_event_type=event_type,
             player_cohort="all",
             time_period=time_period,
             cache_usage=cache_usage,

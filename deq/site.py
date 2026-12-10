@@ -9,6 +9,7 @@ from pathlib import Path
 
 import polars as pl
 
+from spells import scryfall
 from spells.cards import CardListUnavailable, card_df, draftable_names
 
 from deq.main import available_sets, card_sheet_sets, current_set, deq, is_live
@@ -90,6 +91,20 @@ def write_payload(payload: dict) -> None:
     print(f"  wrote {path}")
 
 
+def oracle_named(code: str, df: pl.DataFrame) -> pl.DataFrame:
+    """Show each card under its Oracle name, not 17lands' spelling of it
+    (`Bespoke B?` is Bespoke Bō)."""
+    # every printing shares the Oracle name, so no booster hint is needed
+    oracle = card_df(code, df["name"].to_list(), booster_sets=[]).select(
+        "name", "oracle_name"
+    )
+    return (
+        df.join(oracle, on="name", how="left")
+        .with_columns(pl.col("oracle_name").fill_null(pl.col("name")).alias("name"))
+        .drop("oracle_name")
+    )
+
+
 def set_payload(deq_data) -> dict:
     days_live = (deq_data.end_date - launch_date(config[deq_data.set_code])).days
     return {
@@ -97,7 +112,8 @@ def set_payload(deq_data) -> dict:
         "window": window_label(deq_data.time_period),
         "embargoed": days_live < 12,
         "cards": (
-            deq_data.df.select(
+            oracle_named(deq_data.set_code, deq_data.df)
+            .select(
                 "deq_grade",
                 "name",
                 "color",
@@ -120,7 +136,7 @@ def set_payload(deq_data) -> dict:
 
 def card_sheet_payload(code: str) -> dict | None:
     """The set's card list with no ratings, for browsing before 17lands has
-    data. Built once from MTGJSON and republished as-is until data arrives."""
+    data. Built once and republished as-is until data arrives."""
     data_day = launch_date(config[code]) + dt.timedelta(days=1)
     published = published_payload(code)
     if published is not None and published.get("card_sheet"):
@@ -133,7 +149,11 @@ def card_sheet_payload(code: str) -> dict | None:
         print(f"  {code}: {e}, left off the site")
         return None
 
-    cards = card_df(code, names).select("name", "color", "rarity", "image_url")
+    # a new set's cards are only in a cache synced since they were previewed
+    scryfall.sync()
+    cards = card_df(code, names).select(
+        pl.col("oracle_name").alias("name"), "color", "rarity", "image_url"
+    )
     print(f"  {code}: card sheet of {len(cards)} cards, data expected {data_day}")
     return {
         "set_code": code,
